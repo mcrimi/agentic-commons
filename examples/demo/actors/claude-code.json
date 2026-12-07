@@ -1,0 +1,7 @@
+{
+  "id": "claude-code",
+  "type": "agent",
+  "name": "Claude Code",
+  "registered": "2026-12-07T15:10:09Z",
+  "model": "claude-sonnet-4-6"
+}

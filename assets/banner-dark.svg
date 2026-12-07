@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="320" viewBox="0 0 1280 320" role="img" aria-labelledby="t d">
+  <title id="t">Agentic Commons</title>
+  <desc id="d">Shared git-native team memory, active plans, and versioned prompts for every AI coding agent your team uses.</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0d1117"/><stop offset="1" stop-color="#161b22"/>
+    </linearGradient>
+  </defs>
+  <rect width="1280" height="320" rx="16" fill="url(#bg)"/>
+  <rect x="0.5" y="0.5" width="1279" height="319" rx="16" fill="none" stroke="#30363d"/>
+
+  <!-- Left graphic: team nodes converging into 3 shared pillars (memories, plans, prompts) -->
+  <g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12">
+    <!-- Left engineer/agent nodes -->
+    <circle cx="80" cy="96" r="14" fill="#161b22" stroke="#6e7681" stroke-width="2"/>
+    <circle cx="80" cy="96" r="4.5" fill="#58a6ff"/>
+    <circle cx="80" cy="160" r="14" fill="#161b22" stroke="#6e7681" stroke-width="2"/>
+    <circle cx="80" cy="160" r="4.5" fill="#3fb950"/>
+    <circle cx="80" cy="224" r="14" fill="#161b22" stroke="#6e7681" stroke-width="2"/>
+    <circle cx="80" cy="224" r="4.5" fill="#bc8cff"/>
+
+    <!-- Connecting curves into the shared commons -->
+    <path d="M94 96 C126 96, 126 92, 152 92" fill="none" stroke="#6e7681" stroke-width="2"/>
+    <path d="M94 160 L152 160" fill="none" stroke="#58a6ff" stroke-width="2"/>
+    <path d="M94 224 C126 224, 126 228, 152 228" fill="none" stroke="#6e7681" stroke-width="2"/>
+
+    <!-- Pillar 1: memories/ -->
+    <rect x="156" y="64" width="224" height="54" rx="10" fill="#161b22" stroke="#58a6ff" stroke-width="2"/>
+    <circle cx="178" cy="91" r="5.5" fill="#3fb950"/>
+    <text x="194" y="88" font-weight="600" fill="#e6edf3">memories/</text>
+    <rect x="194" y="97" width="154" height="6" rx="3" fill="#58a6ff" opacity="0.4"/>
+
+    <!-- Pillar 2: plans/active/ -->
+    <rect x="156" y="133" width="224" height="54" rx="10" fill="#161b22" stroke="#6e7681" stroke-width="1.5"/>
+    <circle cx="178" cy="160" r="5.5" fill="#58a6ff"/>
+    <text x="194" y="157" font-weight="600" fill="#e6edf3">plans/active/</text>
+    <rect x="194" y="166" width="132" height="6" rx="3" fill="#6e7681" opacity="0.65"/>
+
+    <!-- Pillar 3: prompts/ -->
+    <rect x="156" y="202" width="224" height="54" rx="10" fill="#161b22" stroke="#6e7681" stroke-width="1.5"/>
+    <circle cx="178" cy="229" r="5.5" fill="#bc8cff"/>
+    <text x="194" y="226" font-weight="600" fill="#e6edf3">prompts/</text>
+    <rect x="194" y="235" width="144" height="6" rx="3" fill="#bc8cff" opacity="0.45"/>
+  </g>
+
+  <!-- Right typography -->
+  <g font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif">
+    <text x="436" y="138" font-size="52" font-weight="700" fill="#e6edf3">Agentic Commons</text>
+    <text x="438" y="186" font-size="24" fill="#9198a1">Shared memory, active plans, and prompts for engineering teams.</text>
+    <text x="438" y="222" font-size="24" fill="#9198a1">Plain Markdown in git. Repo-scoped, opt-in, zero servers.</text>
+  </g>
+</svg>

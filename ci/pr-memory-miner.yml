@@ -1,0 +1,142 @@
+# Slice 2 Template: Read-only Safe-Outputs PR Memory Miner
+#
+# Copy to .github/workflows/pr-memory-miner.yml in your team's agentic-commons repo.
+# Trigger via repository_dispatch (event_type: pr_merged) from a pilot code repo, or
+# manually via workflow_dispatch with a PR diff/URL.
+#
+# Defaults to staged=true (dry-run into GitHub Step Summary) so your team can grade
+# signal-to-noise for a week before flipping staged=false to open real reviewable PRs.
+
+name: PR Memory Miner (Safe Outputs)
+
+on:
+  workflow_dispatch:
+    inputs:
+      repo:
+        description: "Source repository name (e.g., my-backend)"
+        required: true
+      pr_url:
+        description: "Merged PR URL"
+        required: true
+      staged:
+        description: "Dry-run mode (true prints proposals to Step Summary; false opens a PR)"
+        required: false
+        default: "true"
+  repository_dispatch:
+    types: [pr_merged]
+
+jobs:
+  # Job 1: Strictly read-only analysis — NO write tokens exposed to the LLM container.
+  analyze:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      staged: ${{ steps.config.outputs.staged }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Resolve mode and export prompt body
+        id: config
+        run: |
+          STAGED="${{ inputs.staged || github.event.client_payload.staged || 'true' }}"
+          echo "staged=${STAGED}" >> "$GITHUB_OUTPUT"
+          python3 commons.py prompts show pr-memory-miner --body-only > /tmp/miner-prompt.md
+
+      - name: Run read-only agent analysis
+        # Wire your preferred runner here (e.g., anthropics/claude-code-action or Claude CLI)
+        # passing /tmp/miner-prompt.md plus the PR metadata/diff, writing JSON proposals to safe_output.json.
+        run: |
+          echo "[]" > safe_output.json
+          echo "Configure your LLM runner step to populate safe_output.json from /tmp/miner-prompt.md."
+
+      - name: Upload Safe Outputs buffer
+        uses: actions/upload-artifact@v4
+        with:
+          name: safe-output
+          path: safe_output.json
+
+  # Job 2: Gated Safe Outputs applicator — validates via `commons add` + `commons check`
+  # (enforcing Human > Bot truth hierarchy and secret scanning) before opening a PR.
+  apply-safe-outputs:
+    needs: analyze
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/download-artifact@v4
+        with:
+          name: safe-output
+
+      - name: Validate proposals with commons CLI
+        id: apply
+        run: |
+          python3 - <<'PY'
+          import json, subprocess, sys
+          proposals = json.loads(open("safe_output.json", encoding="utf-8").read())
+          if not proposals:
+              print("No durable memories proposed.")
+              sys.exit(0)
+          # Ensure bot actor exists
+          subprocess.run(
+              ["python3", "commons.py", "register", "pr-miner", "--type", "job", "--name", "PR Memory Miner", "--update"],
+              check=True,
+          )
+          for item in proposals[:2]:
+              cmd = [
+                  "python3", "commons.py", "add", item["key"],
+                  "--source", "pr-miner",
+                  "--recorder", "pr-miner",
+                  "--kind", "inference",
+                  "--repos", ",".join(item.get("repos") or ["*"]),
+                  "--summary", item["summary"],
+                  "--text", item["text"],
+              ]
+              if item.get("ref"):
+                  cmd += ["--ref", item["ref"]]
+              if item.get("review_after"):
+                  cmd += ["--review-after", item["review_after"]]
+              if item.get("alternative_to"):
+                  cmd += ["--alternative", item["alternative_to"]]
+              subprocess.run(cmd, check=True)
+          subprocess.run(["python3", "commons.py", "check"], check=True)
+          PY
+
+      - name: Emit staged dry-run summary
+        if: needs.analyze.outputs.staged != 'false'
+        run: |
+          {
+            echo "## PR Memory Miner (STAGED DRY-RUN)"
+            echo ""
+            echo "Set \`staged: false\` after verifying signal quality to open automatic PRs."
+            echo ""
+            echo '```json'
+            cat safe_output.json
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Open reviewable PR (when staged=false)
+        if: needs.analyze.outputs.staged == 'false'
+        run: |
+          if [ -n "$(git status --porcelain)" ]; then
+            BRANCH="bot/pr-memory-$(date +%Y%m%d-%H%M%S)"
+            git config user.name "agentic-commons[bot]"
+            git config user.email "agentic-commons-bot@users.noreply.github.com"
+            git checkout -b "$BRANCH"
+            git add actors/ memories/
+            git commit -m "memory(bot): propose inference from merged PR"
+            git push -u origin "$BRANCH"
+            gh pr create \
+              --title "memory(bot): proposed learnings from merged PR" \
+              --body "Automated \`inference\` proposals validated by \`commons check\`. Merge if accurate, close if noisy."
+          fi
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

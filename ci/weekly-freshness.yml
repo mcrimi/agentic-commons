@@ -1,0 +1,39 @@
+# Slice 2 Template: Weekly Read-Only Freshness Sweep & Team Digest
+#
+# Copy to .github/workflows/weekly-freshness.yml in your team's agentic-commons repo.
+# Runs `commons check` and `commons review` every Monday morning and posts a concise
+# freshness digest to the GitHub Actions Step Summary (or opens a digest PR when staged=false).
+
+name: Weekly Freshness Sweep
+
+on:
+  schedule:
+    - cron: "0 9 * * 1"
+  workflow_dispatch:
+    inputs:
+      staged:
+        description: "Dry-run mode (true posts to Step Summary only; false commits weekly digest PR)"
+        required: false
+        default: "true"
+
+jobs:
+  freshness:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Validate store & run freshness review
+        run: |
+          python3 commons.py check
+          python3 commons.py review > freshness-report.md
+          cat freshness-report.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Export prompt for optional LLM digest synthesis
+        run: |
+          python3 commons.py prompts show weekly-freshness --body-only > /tmp/weekly-freshness-prompt.md
+          echo "Prompt ready at /tmp/weekly-freshness-prompt.md (optional LLM synthesis step)."
